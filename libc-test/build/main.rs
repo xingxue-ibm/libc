@@ -16,7 +16,7 @@ use crate::target::Target;
 
 fn do_cc(t: &Target) {
     if t.families.iter().any(|x| x == "unix") || t.cygwin() {
-        let exclude = t.redox() || t.wasi() || t.wali() || t.qurt();
+        let exclude = t.redox() || t.wasi() || t.wali() || t.qurt() || t.zos();
         if !exclude {
             let mut cmsg = cc::Build::new();
 
@@ -90,6 +90,7 @@ fn do_ctest(t: &Target) {
         // QuRT ctest requires a sched_yield stub (static inline in SDK).
         t if t.qurt() => return,
         t if t.aix() => return test_aix(t),
+        t if t.zos() => return test_zos(t),
         t => panic!("unknown target {t:?}"),
     }
 }
@@ -6213,6 +6214,233 @@ fn test_qurt(t: &Target) {
     cfg.skip_roundtrip(|_| true);
 
     cfg.build_test("../src/lib.rs", "ctest_output.rs");
+}
+
+fn test_zos(t: &Target) {
+    assert!(t.zos());
+
+    let mut cfg = ctest_cfg();
+    cfg.flag("-fzos-le-char-mode=ascii");
+    cfg.flag("-Wno-everything");
+    cfg.define("_VARARG_EXT_", None); // To use __builtin_va_list in stdio.h.
+
+    // Set the include path for z/OS headers
+    cfg.include("/home/xingxue/os-header/zos-header");
+
+    // Define z/OS specific macros needed
+    cfg.define("_ALL_SOURCE", None); // _ALL_SOURCE not set by default.
+    cfg.define("__CHARSET_LIB", Some("__ASCII"));
+    // To enable definitions such as 'tm_gmtoff' and 'tm_zone' fields in 'struct tm'.
+    cfg.define("_XPLATFORM_SOURCE", None);
+    cfg.define("_OPEN_SYS_SOCK_EXT3", None);
+    cfg.define("_POSIX_C_SOURCE", Some("200809L"));
+    cfg.define("_XOPEN_SOURCE", Some("600"));
+    cfg.define("_LARGE_TIME_API", None); // To enable stat64 and friends in time.h.
+    cfg.define("_EXT", None); // To enable clearenv in stdlib.h.
+    cfg.define("_OPEN_SYS_FILE_EXT", None); // To enable f_attribute in sys/stat.h.
+    cfg.define("_OPEN_SYS_IF_EXT", None); // To enable IFF_*, SIOC* in net/if.h and sys/ioctl.h.
+    cfg.define("__EDC_TARGET", Some("0x42050000")); // Enable z/OS 4.2.5+ functions
+
+    // Include common z/OS headers
+    headers!(
+        cfg,
+        // xti.h redefines IP_TTL, so it must come before netinet/in.h.
+        "xti.h",
+        "aio.h",
+        "dirent.h",
+        "dlfcn.h",
+        "errno.h",
+        "fcntl.h",
+        "fnmatch.h",
+        "glob.h",
+        "grp.h",
+        "iconv.h",
+        "langinfo.h",
+        "libgen.h",
+        "limits.h",
+        "locale.h",
+        "netdb.h",
+        "net/if.h",
+        "netinet/in.h",
+        "netinet/tcp.h",
+        "net/rtrouteh.h",
+        "poll.h",
+        "pthread.h",
+        "pwd.h",
+        "regex.h",
+        "resolv.h",
+        "sched.h",
+        "search.h",
+        "signal.h",
+        "spawn.h",
+        "stddef.h",
+        "stdint.h",
+        "stdio.h",
+        "stdlib.h",
+        "string.h",
+        "strings.h",
+        "stropts.h",
+        "sys/dbx_plugin.h",
+        "sys/endian.h",
+        "sys/epoll.h",
+        "sys/eventfd.h",
+        "sys/file.h",
+        "sys/ipc.h",
+        "sys/ioctl.h",
+        "syslog.h",
+        "sys/mman.h",
+        "sys/msg.h",
+        "sys/resource.h",
+        "sys/select.h",
+        "sys/sem.h",
+        "sys/shm.h",
+        "sys/socket.h",
+        "sys/statfs.h",
+        "sys/stat.h",
+        "sys/statvfs.h",
+        "sys/time.h",
+        "sys/times.h",
+        "sys/types.h",
+        "sys/uio.h",
+        "sys/uio.h",
+        "sys/un.h",
+        "sys/utsname.h",
+        "sys/wait.h",
+        "termios.h",
+        "time.h",
+        "ucontext.h",
+        "unistd.h",
+        "utime.h",
+        "utmpx.h",
+        "wchar.h",
+    );
+
+    cfg.skip_alias(move |ty| match ty.ident() {
+        // z/OS does not define type 'sighandler_t'.
+        "sighandler_t" => true,
+
+        // 'uio_rw' is only declared under _OE_SOCKETS, which is incompatible with _LP64.
+        "uio_rw" => true,
+
+        _ => false,
+    });
+
+    cfg.rename_struct_ty(move |ty| match ty {
+        "DIR" | "FILE" | "fd_set" => Some(ty.to_string()),
+
+        // 'sigval' is a struct in Rust, but a union in C.
+        "sigval" => Some("union sigval".to_string()),
+
+        t if t.ends_with("_t") => Some(t.to_string()),
+
+        _ => None,
+    });
+
+    cfg.rename_union_ty(move |ty| ty.ends_with("_t").then_some(ty.to_string()));
+
+    cfg.skip_const(move |constant| match constant.ident() {
+        // Skip 'sighandler_t' assignments.
+        "SIG_DFL" | "SIG_ERR" | "SIG_IGN" => true,
+
+        // 'UIO_READ' and 'UIO_WRITE' are only declared under _OE_SOCKETS, which is
+        // incompatible with _LP64.
+        "UIO_READ" | "UIO_WRITE" => true,
+
+        // RTLD_DEFAULT is not defined in dlfcn.h.
+        "RTLD_DEFAULT" => true,
+
+        // These errnos are defined in C++'s header errno.h not system's.
+        "EOWNERDEAD" | "ENOTRECOVERABLE" => true,
+
+        // The C macro is named 'PTHREAD_RWLOCK_INITIALIZER_NP'.
+        "PTHREAD_RWLOCK_INITIALIZER" => true,
+
+        // Control settings for use with ATT_SET_CONTROL_BIT()
+        // to set a particular bit of the bitfields1 member of the
+        // f_attributes structure.
+        "ATT_CHANGE_TO_MODE"
+        | "ATT_CHANGE_TO_OWNER"
+        | "ATT_SET_GENERAL_ATTRIBUTES"
+        | "ATT_TRUNCATE_SIZE"
+        | "ATT_CHANGE_ATIME"
+        | "ATT_CHANGE_ATIME_TOD"
+        | "ATT_CHANGE_MTIME"
+        | "ATT_CHANGE_MTIME_TOD"
+        | "ATT_MODIFY_AUDITOR_AUDIT_INFO"
+        | "ATT_MODIFY_USER_AUDIT_INFO"
+        | "ATT_CHANGE_CTIME"
+        | "ATT_CHANGE_CTIME_TOD"
+        | "ATT_CHANGE_REFTIME"
+        | "ATT_CHANGE_REFTIME_TOD"
+        | "ATT_CHANGE_FILEFMT"
+        | "ATT_CHANGE_FILETAG"
+        | "ATT_USE_64BIT_TIME_VALUES"
+        | "ATT_CHANGE_SECLABEL" => true,
+
+        _ => false,
+    });
+
+    cfg.skip_struct(move |struct_| {
+        match struct_.ident() {
+            // FIXME(union): actually a union.
+            "sigval" => true,
+
+            // Extern types
+            "DIR" | "FILE" | "fpos_t" | "__iconv_rec" => true,
+
+            _ => false,
+        }
+    });
+
+    cfg.skip_struct_field(move |struct_, field| {
+        match (struct_.ident(), field.ident()) {
+            // ft_flags is a bit field in sys/stat.h.
+            ("file_tag", "ft_flags") => true,
+
+            // att_bitfields1 and att_bitfields2 are bit fields in sys/stat.h.
+            ("f_attributes", "att_bitfields1") => true,
+            ("f_attributes", "att_bitfields2") => true,
+
+            _ => false,
+        }
+    });
+
+    cfg.skip_struct_field_type(move |struct_, field| {
+        match (struct_.ident(), field.ident()) {
+            // z/OS does not define 'sighandler_t'.
+            ("sigaction", "sa_handler" | "sa_sigaction") => true,
+
+            _ => false,
+        }
+    });
+
+    cfg.skip_fn(move |func| {
+        match func.ident() {
+            // signal is defined in terms of sighandler_t, so ignore.
+            "signal" => true,
+
+            // The Rust signatures differ in the const-ness of pointer arguments.
+            "execv" | "execve" | "execvp" => true,
+
+            // 'tz' is a 'void *' in Rust, but a 'struct timezone *' in C.
+            "gettimeofday" => true,
+
+            // 'action' is an 'ACTION' enum in C, but a 'c_int' in Rust.
+            "hsearch" => true,
+
+            _ => false,
+        }
+    });
+
+    cfg.skip_roundtrip(move |s| match s {
+        // mcontext_t is defined as an array in sys/types.h, which
+        // cannot be used as a return value of the test function.
+        "mcontext_t" => true,
+
+        _ => false,
+    });
+
+    ctest::generate_test(&mut cfg, "../src/lib.rs", "ctest_output.rs").unwrap();
 }
 
 /// Platform versions for checking expected support. These are extracted from headers so should be

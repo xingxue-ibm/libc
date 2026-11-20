@@ -125,12 +125,12 @@ const CHECK_CFG_EXTRA: &[(&str, &[&str])] = &[
         "target_os",
         &[
             "switch", "aix", "ohos", "hurd", "rtems", "visionos", "nuttx", "cygwin", "qurt", "qnx",
-            "helenos", "qtee",
+            "helenos", "qtee", "zos",
         ],
     ),
     (
         "target_env",
-        &["illumos", "wasi", "aix", "ohos", "nto71_iosock"],
+        &["illumos", "wasi", "aix", "ohos", "nto71_iosock", "zos"],
     ),
     (
         "target_arch",
