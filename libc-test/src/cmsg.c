@@ -1,4 +1,6 @@
+#if __has_include(<sys/param.h>)
 #include <sys/param.h>
+#endif
 #include <sys/socket.h>
 
 // Since the cmsg(3) macros are macros instead of functions, they aren't

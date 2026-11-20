@@ -25,6 +25,7 @@
 //! * DragonFlyBSD: <https://www.dragonflybsd.org/cgi/web-man>
 //! * FreeBSD: <https://man.freebsd.org/cgi/man.cgi>
 //! * IBM AIX: <https://www.ibm.com/docs/en/aix/7.3.0>
+//! * IBM z/OS: <https://www.ibm.com/docs/en/zos>
 //! * Illumos: <https://illumos.org/man/>
 //! * Linux:
 //!   * <https://man7.org/linux/man-pages/index.html> or <https://linux.die.net/man/> provide

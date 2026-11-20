@@ -298,6 +298,10 @@ impl Target {
         self.os == "windows"
     }
 
+    pub fn zos(&self) -> bool {
+        self.os == "zos"
+    }
+
     pub fn macos(&self) -> bool {
         self.os == "macos"
     }
