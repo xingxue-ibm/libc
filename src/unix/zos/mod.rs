@@ -44,14 +44,6 @@ pub type nl_item = c_int;
 pub type shmatt_t = c_uint;
 pub type regoff_t = c_long;
 
-c_enum! {
-    #[repr(u32)]
-    pub enum uio_rw {
-        pub UIO_READ = 0,
-        pub UIO_WRITE,
-    }
-}
-
 s! {
     pub struct timezone {
         pub tz_minuteswest: c_int,
@@ -150,9 +142,9 @@ s! {
         pub sin6_len: c_uchar,
         pub sin6_family: c_uchar,
         pub sin6_port: c_ushort,
-        pub sin6_flowinfo: crate::uint32_t,
+        pub sin6_flowinfo: u32,
         pub sin6_addr: crate::in6_addr,
-        pub sin6_scope_id: crate::uint32_t,
+        pub sin6_scope_id: u32,
     }
 
     pub struct sockaddr_storage {
@@ -287,19 +279,19 @@ s! {
     }
 
     pub struct entry {
-      pub key: *mut c_char,
-      pub data: *mut c_void,
+        pub key: *mut c_char,
+        pub data: *mut c_void,
     }
 
     pub struct sembuf {
-      pub sem_num: c_ushort,
-      pub sem_op: c_short,
-      pub sem_flg: c_short,
+        pub sem_num: c_ushort,
+        pub sem_op: c_short,
+        pub sem_flg: c_short,
     }
 
     pub struct if_nameindex {
-      pub if_index: c_uint,
-      pub if_name: *mut c_char,
+        pub if_index: c_uint,
+        pub if_name: *mut c_char,
     }
 
     pub struct fd_set {
@@ -318,7 +310,7 @@ s! {
         pub f_namelen: c_ulong,
         pub f_frsize: c_ulong,
         pub f_flags: c_ulong,
-        pub f_spare: [c_ulong;4],
+        pub f_spare: [c_ulong; 4],
     }
 
     pub struct ut_exit_status {
@@ -358,7 +350,7 @@ s! {
     }
 
     // <sys/types.h>
-    #[repr(align(1))]
+    #[repr(packed(1))]
     pub struct pthread_t {
         __: c_ulonglong,
     }
@@ -1021,7 +1013,9 @@ pub const _POSIX_PIPE_BUF: usize = 512;
 pub const _POSIX_OPEN_MAX: c_int = 20;
 pub const _POSIX_MAX_INPUT: c_int = 255;
 pub const _POSIX_MAX_CANON: c_int = 255;
+pub const _POSIX_NAME_MAX: c_int = 14;
 pub const _POSIX_ARG_MAX: c_int = 4096;
+pub const _XOPEN_NAME_MAX: c_int = 255;
 pub const BC_BASE_MAX: c_int = 32767;
 pub const BC_DIM_MAX: c_int = 32768;
 pub const BC_SCALE_MAX: c_int = 32767;
@@ -1503,7 +1497,6 @@ pub const WNOWAIT: c_int = 0x0020;
 pub const WSTOPPED: c_int = 0x0010;
 
 // termios.h
-// pub const NCCS: usize = 11; // Declared previously.
 pub const OLCUC: crate::tcflag_t = 2;
 pub const CSIZE: crate::tcflag_t = 0x00000030;
 pub const CS5: crate::tcflag_t = 0x00000000;
@@ -1825,7 +1818,6 @@ f! {
         let bits = size_of::<__fd_mask>() * 8;
         let fd = fd as usize;
         (*set).fds_bits[fd / bits] |= 1 << (fd % bits);
-        return
     }
 
     pub unsafe fn FD_CLR(fd: c_int, set: *mut fd_set) -> () {
@@ -1833,14 +1825,13 @@ f! {
         let bits = size_of::<__fd_mask>() * 8;
         let fd = fd as usize;
         (*set).fds_bits[fd / bits] &= !(1 << (fd % bits));
-        return
     }
 
     pub unsafe fn FD_ISSET(fd: c_int, set: *const fd_set) -> bool {
         // __fd_mask = c_int = 32 bits on z/OS _LP64
         let bits = size_of::<__fd_mask>() * 8;
         let fd = fd as usize;
-        return ((*set).fds_bits[fd / bits] & (1 << (fd % bits))) != 0
+        ((*set).fds_bits[fd / bits] & (1 << (fd % bits))) != 0
     }
 }
 
@@ -1860,11 +1851,7 @@ f! {
     }
 
     pub const safe fn WIFEXITED(stat_val: c_int) -> bool {
-        if (stat_val & 0x000000FF) != 0 {
-            false
-        } else {
-            true
-        }
+        (stat_val & 0x000000FF) == 0
     }
 
     pub const safe fn WEXITSTATUS(stat_val: c_int) -> c_int {
@@ -1900,11 +1887,8 @@ f! {
     ) -> () {
         // control_bit_number is one of ATT_x settings.
         let control_byte_num = control_bit_number / 8;
-        let control_byte_bit_num = control_bit_number - (control_byte_num*8);
-        let mut control_byte = attributes.att_bitfields1[control_byte_num];
-        control_byte |= 128 >> control_byte_bit_num;
-        attributes.att_bitfields1[control_byte_num] = control_byte;
-        return
+        let control_byte_bit_num = control_bit_number % 8;
+        attributes.att_bitfields1[control_byte_num] |= 128 >> control_byte_bit_num;
     }
 }
 
@@ -2342,6 +2326,8 @@ extern "C" {
     pub fn inet_addr(cp: *const c_char) -> crate::in_addr_t;
     #[link_name = "@@A00402"]
     pub fn inet_ntoa(inp: in_addr) -> *mut c_char;
+    #[link_name = "@@A00622"]
+    pub fn inet_aton(cp: *const c_char, inp: *mut in_addr) -> c_int;
     #[link_name = "@@A00258"]
     pub fn gethostbyname(name: *const c_char) -> *mut crate::hostent;
     #[link_name = "@@A00033"]
@@ -2350,6 +2336,14 @@ extern "C" {
     pub fn wcwidth(c: crate::wchar_t) -> c_int;
     #[link_name = "@@A00015"]
     pub fn wcswidth(s: *const crate::wchar_t, n: size_t) -> c_int;
+    #[link_name = "@@A00002"]
+    pub fn mblen(s: *const c_char, n: size_t) -> c_int;
+    #[link_name = "@@A00008"]
+    pub fn mbtowc(pwc: *mut crate::wchar_t, s: *const c_char, n: size_t) -> c_int;
+    #[link_name = "@@A00023"]
+    pub fn wctomb(s: *mut c_char, wc: crate::wchar_t) -> c_int;
+    #[link_name = "@@A00006"]
+    pub fn mbstowcs(dest: *mut crate::wchar_t, src: *const c_char, n: size_t) -> size_t;
     #[link_name = "@@A00070"]
     pub fn towlower(wc: wint_t) -> wint_t;
     #[link_name = "@@A00072"]

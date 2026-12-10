@@ -1128,8 +1128,6 @@ TRAP_TRACE
 TRY_AGAIN
 T_FMT
 T_FMT_AMPM
-UIO_READ
-UIO_WRITE
 USER_PROCESS
 UTIME_NOW
 UTIME_OMIT
@@ -1206,6 +1204,7 @@ _POSIX_ARG_MAX
 _POSIX_CHILD_MAX
 _POSIX_MAX_CANON
 _POSIX_MAX_INPUT
+_POSIX_NAME_MAX
 _POSIX_OPEN_MAX
 _POSIX_PIPE_BUF
 _SC_2_CHAR_TERM
@@ -1334,6 +1333,7 @@ _SC_XOPEN_STREAMS
 _SC_XOPEN_UNIX
 _SC_XOPEN_VERSION
 _SC_XOPEN_XCU_VERSION
+_XOPEN_NAME_MAX
 __ACCOUNTING
 __Envn
 __EnvnA
@@ -1596,6 +1596,7 @@ in_addr
 in_addr_t
 in_port_t
 inet_addr
+inet_aton
 inet_ntoa
 inet_ntop
 inet_pton
@@ -1653,6 +1654,9 @@ lstat64
 lutimes
 makecontext
 malloc
+mblen
+mbstowcs
+mbtowc
 mcontext_t
 memccpy
 memchr
@@ -2020,7 +2024,6 @@ uint64_t
 uint8_t
 uintmax_t
 uintptr_t
-uio_rw
 umask
 umount
 umount2
@@ -2050,6 +2053,7 @@ wchar_t
 wcslen
 wcstombs
 wcswidth
+wctomb
 wcwidth
 winsize
 wint_t

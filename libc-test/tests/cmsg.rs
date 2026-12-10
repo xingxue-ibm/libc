@@ -1,8 +1,6 @@
 //! Compare libc's CMSG(3) family of functions against the actual C macros, for
 //! various inputs.
 
-#![cfg(not(target_os = "zos"))]
-
 #[cfg(all(unix, not(target_os = "zos")))]
 mod t {
 

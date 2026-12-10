@@ -703,7 +703,7 @@ cfg_if! {
         #[link(name = "pthread")]
         extern "C" {}
     } else if #[cfg(target_os = "zos")] {
-        // FIXME z/OS -  any link libraries to add?
+        // FIXME z/OS - add any libraries to link?
     } else {
         #[link(name = "c")]
         #[link(name = "m")]
@@ -943,7 +943,7 @@ extern "C" {
     pub fn getpwnam(name: *const c_char) -> *mut passwd;
     #[cfg_attr(target_os = "netbsd", link_name = "__getpwuid50")]
     #[cfg_attr(target_os = "zos", link_name = "@@A00266")]
-    pub fn getpwuid(uid: uid_t) -> *mut passwd;
+    pub fn getpwuid(uid: crate::uid_t) -> *mut passwd;
 
     #[cfg_attr(target_os = "zos", link_name = "@@A00152")]
     pub fn fprintf(stream: *mut crate::FILE, format: *const c_char, ...) -> c_int;
@@ -1207,20 +1207,15 @@ extern "C" {
     pub fn rewinddir(dirp: *mut crate::DIR);
 
     #[cfg_attr(target_os = "zos", link_name = "@@A00606")]
-    pub fn fchmodat(
-        dirfd: c_int,
-        pathname: *const c_char,
-        mode: mode_t,
-        flags: c_int,
-    ) -> c_int;
-    pub fn fchown(fd: c_int, owner: uid_t, group: gid_t) -> c_int;
+    pub fn fchmodat(dirfd: c_int, pathname: *const c_char, mode: mode_t, flags: c_int) -> c_int;
+    pub fn fchown(fd: c_int, owner: crate::uid_t, group: crate::gid_t) -> c_int;
     #[cfg(not(target_os = "l4re"))]
     #[cfg_attr(target_os = "zos", link_name = "@@A00607")]
     pub fn fchownat(
         dirfd: c_int,
         pathname: *const c_char,
-        owner: uid_t,
-        group: gid_t,
+        owner: crate::uid_t,
+        group: crate::gid_t,
         flags: c_int,
     ) -> c_int;
     #[cfg_attr(gnu_file_offset_bits64, link_name = "openat64")]
@@ -1393,7 +1388,7 @@ extern "C" {
     #[cfg_attr(target_os = "zos", link_name = "@@NANOSL")]
     pub fn nanosleep(rqtp: *const timespec, rmtp: *mut timespec) -> c_int;
     pub fn tcgetpgrp(fd: c_int) -> pid_t;
-    pub fn tcsetpgrp(fd: c_int, pgrp: pid_t) -> c_int;
+    pub fn tcsetpgrp(fd: c_int, pgrp: crate::pid_t) -> c_int;
     #[cfg_attr(target_os = "zos", link_name = "@@A00294")]
     pub fn ttyname(fd: c_int) -> *mut c_char;
     #[cfg_attr(
@@ -1453,14 +1448,14 @@ extern "C" {
     )]
     pub fn killpg(pgrp: pid_t, sig: c_int) -> c_int;
 
-    cfg_if! {
-        if #[cfg(not(target_os = "zos"))] {
-            pub fn mlock(addr: *const c_void, len: size_t) -> c_int;
-            pub fn munlock(addr: *const c_void, len: size_t) -> c_int;
-            pub fn mlockall(flags: c_int) -> c_int;
-            pub fn munlockall() -> c_int;
-        }
-    }
+    #[cfg(not(target_os = "zos"))]
+    pub fn mlock(addr: *const c_void, len: size_t) -> c_int;
+    #[cfg(not(target_os = "zos"))]
+    pub fn munlock(addr: *const c_void, len: size_t) -> c_int;
+    #[cfg(not(target_os = "zos"))]
+    pub fn mlockall(flags: c_int) -> c_int;
+    #[cfg(not(target_os = "zos"))]
+    pub fn munlockall() -> c_int;
 
     #[cfg_attr(
         all(target_os = "macos", target_arch = "x86"),
@@ -1899,13 +1894,12 @@ extern "C" {
         all(target_os = "macos", target_arch = "x86"),
         link_name = "sem_wait$UNIX2003"
     )]
-    cfg_if! {
-        if #[cfg(not(target_os = "zos"))] {
-            pub fn sem_wait(sem: *mut sem_t) -> c_int;
-            pub fn sem_trywait(sem: *mut sem_t) -> c_int;
-            pub fn sem_post(sem: *mut sem_t) -> c_int;
-        }
-    }
+    #[cfg(not(target_os = "zos"))]
+    pub fn sem_wait(sem: *mut sem_t) -> c_int;
+    #[cfg(not(target_os = "zos"))]
+    pub fn sem_trywait(sem: *mut sem_t) -> c_int;
+    #[cfg(not(target_os = "zos"))]
+    pub fn sem_post(sem: *mut sem_t) -> c_int;
     #[cfg(not(all(target_os = "linux", target_env = "gnu")))] // defined in new/glibc
     #[cfg_attr(gnu_file_offset_bits64, link_name = "statvfs64")]
     #[cfg_attr(target_os = "zos", link_name = "@@A00204")]
@@ -2395,7 +2389,7 @@ extern "C" {
     pub fn tcsetattr(fd: c_int, optional_actions: c_int, termios: *const crate::termios) -> c_int;
     pub fn tcflow(fd: c_int, action: c_int) -> c_int;
     pub fn tcflush(fd: c_int, action: c_int) -> c_int;
-    pub fn tcgetsid(fd: c_int) -> pid_t;
+    pub fn tcgetsid(fd: c_int) -> crate::pid_t;
     pub fn tcsendbreak(fd: c_int, duration: c_int) -> c_int;
     #[cfg_attr(gnu_file_offset_bits64, link_name = "mkstemp64")]
     #[cfg_attr(target_os = "zos", link_name = "@@A00184")]

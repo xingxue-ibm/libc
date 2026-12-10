@@ -6319,8 +6319,8 @@ fn test_zos(t: &Target) {
     cfg.flag("-Wno-everything");
     cfg.define("_VARARG_EXT_", None); // To use __builtin_va_list in stdio.h.
 
-    // Set the include path for z/OS headers
-    cfg.include("/home/xingxue/os-header/zos-header");
+    // Use the system headers rather than the compiler's bundled sysroot.
+    cfg.include("/usr/include");
 
     // Define z/OS specific macros needed
     cfg.define("_ALL_SOURCE", None); // _ALL_SOURCE not set by default.
@@ -6334,7 +6334,6 @@ fn test_zos(t: &Target) {
     cfg.define("_EXT", None); // To enable clearenv in stdlib.h.
     cfg.define("_OPEN_SYS_FILE_EXT", None); // To enable f_attribute in sys/stat.h.
     cfg.define("_OPEN_SYS_IF_EXT", None); // To enable IFF_*, SIOC* in net/if.h and sys/ioctl.h.
-    cfg.define("__EDC_TARGET", Some("0x42050000")); // Enable z/OS 4.2.5+ functions
 
     // Include common z/OS headers
     headers!(
@@ -6397,7 +6396,6 @@ fn test_zos(t: &Target) {
         "sys/times.h",
         "sys/types.h",
         "sys/uio.h",
-        "sys/uio.h",
         "sys/un.h",
         "sys/utsname.h",
         "sys/wait.h",
@@ -6413,9 +6411,6 @@ fn test_zos(t: &Target) {
     cfg.skip_alias(move |ty| match ty.ident() {
         // z/OS does not define type 'sighandler_t'.
         "sighandler_t" => true,
-
-        // 'uio_rw' is only declared under _OE_SOCKETS, which is incompatible with _LP64.
-        "uio_rw" => true,
 
         _ => false,
     });
@@ -6436,13 +6431,6 @@ fn test_zos(t: &Target) {
     cfg.skip_const(move |constant| match constant.ident() {
         // Skip 'sighandler_t' assignments.
         "SIG_DFL" | "SIG_ERR" | "SIG_IGN" => true,
-
-        // 'UIO_READ' and 'UIO_WRITE' are only declared under _OE_SOCKETS, which is
-        // incompatible with _LP64.
-        "UIO_READ" | "UIO_WRITE" => true,
-
-        // RTLD_DEFAULT is not defined in dlfcn.h.
-        "RTLD_DEFAULT" => true,
 
         // These errnos are defined in C++'s header errno.h not system's.
         "EOWNERDEAD" | "ENOTRECOVERABLE" => true,
