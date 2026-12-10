@@ -723,7 +723,7 @@ cfg_if! {
         #[link(name = "pthread")]
         extern "C" {}
     } else if #[cfg(target_os = "zos")] {
-        // FIXME z/OS -  add any libraries to link?
+        // FIXME z/OS - add any libraries to link?
     } else {
         #[link(name = "c")]
         #[link(name = "m")]
@@ -1472,14 +1472,14 @@ extern "C" {
     )]
     pub fn killpg(pgrp: pid_t, sig: c_int) -> c_int;
 
-    cfg_if! {
-        if #[cfg(not(target_os = "zos"))] {
-            pub fn mlock(addr: *const c_void, len: size_t) -> c_int;
-            pub fn munlock(addr: *const c_void, len: size_t) -> c_int;
-            pub fn mlockall(flags: c_int) -> c_int;
-            pub fn munlockall() -> c_int;
-        }
-    }
+    #[cfg(not(target_os = "zos"))]
+    pub fn mlock(addr: *const c_void, len: size_t) -> c_int;
+    #[cfg(not(target_os = "zos"))]
+    pub fn munlock(addr: *const c_void, len: size_t) -> c_int;
+    #[cfg(not(target_os = "zos"))]
+    pub fn mlockall(flags: c_int) -> c_int;
+    #[cfg(not(target_os = "zos"))]
+    pub fn munlockall() -> c_int;
 
     #[cfg_attr(
         all(target_os = "macos", target_arch = "x86"),
@@ -1938,13 +1938,12 @@ extern "C" {
         all(target_os = "macos", target_arch = "x86"),
         link_name = "sem_wait$UNIX2003"
     )]
-    cfg_if! {
-        if #[cfg(not(target_os = "zos"))] {
-            pub fn sem_wait(sem: *mut sem_t) -> c_int;
-            pub fn sem_trywait(sem: *mut sem_t) -> c_int;
-            pub fn sem_post(sem: *mut sem_t) -> c_int;
-        }
-    }
+    #[cfg(not(target_os = "zos"))]
+    pub fn sem_wait(sem: *mut sem_t) -> c_int;
+    #[cfg(not(target_os = "zos"))]
+    pub fn sem_trywait(sem: *mut sem_t) -> c_int;
+    #[cfg(not(target_os = "zos"))]
+    pub fn sem_post(sem: *mut sem_t) -> c_int;
     #[cfg(not(all(target_os = "linux", target_env = "gnu")))] // defined in new/glibc
     #[cfg_attr(gnu_file_offset_bits64, link_name = "statvfs64")]
     #[cfg_attr(target_os = "zos", link_name = "@@A00204")]

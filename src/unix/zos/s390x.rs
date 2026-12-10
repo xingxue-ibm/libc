@@ -1,6 +1,6 @@
 use crate::{
-    c_char, c_int, c_long, c_short, c_uint, c_ulong, c_ushort, c_void, off_t, size_t,
-    c_double, c_uchar,
+    c_char, c_double, c_int, c_long, c_short, c_uchar, c_uint, c_ulong, c_ushort, c_void, off_t,
+    size_t,
 };
 
 pub type wchar_t = c_uint;
@@ -10,7 +10,7 @@ pub type pthread_condattr_t = [c_char; 8];
 pub type pthread_mutexattr_t = [c_char; 8];
 pub type pthread_attr_t = [c_double; 13];
 
-pub type mcontext_t =  [c_long; 85];
+pub type mcontext_t = [c_long; 85];
 
 // sys/resource.h: _LP64 branch
 pub type rlim_t = c_ulong;
@@ -341,28 +341,22 @@ impl shmid_ds {
 impl file_tag {
     // On big-endian z/OS, C bit-fields are packed MSB-first within their
     // storage unit.  The C struct is:
-    //   unsigned int ft_txtflag :1;   /* bit 15 (MSB) of ft_flags → 0x8000 */
-    //   unsigned int ft_deferred:1;   /* bit 14           → 0x4000 */
-    //   unsigned int ft_rsvflags:14;  /* bits 13..0       → 0x3FFF */
+    //   unsigned int ft_txtflag :1;   /* bit 15 (MSB) of ft_flags -> 0x8000 */
+    //   unsigned int ft_deferred:1;   /* bit 14                   -> 0x4000 */
+    //   unsigned int ft_rsvflags:14;  /* bits 13..0 (reserved)    -> 0x3FFF */
     const TXT_FLAG_MASK: u16 = 0x8000;
     const DEFERRED_MASK: u16 = 0x4000;
-    const RSVFLAGS_MASK: u16 = 0x3FFF;
-
-    pub fn new(ccsid: u16, txt_flag: bool, deferred: bool, rsv_flags: u16) -> Self {
-        let mut flags = 0u16;
-        if txt_flag { flags |= Self::TXT_FLAG_MASK; }
-        if deferred { flags |= Self::DEFERRED_MASK; }
-        flags |= rsv_flags & Self::RSVFLAGS_MASK;
-        Self { ft_ccsid: ccsid, ft_flags: flags }
-    }
 
     pub fn ft_txtflag(&self) -> bool {
         (self.ft_flags & Self::TXT_FLAG_MASK) != 0
     }
 
     pub fn set_ft_txtflag(&mut self, value: bool) {
-        if value { self.ft_flags |= Self::TXT_FLAG_MASK; }
-        else { self.ft_flags &= !Self::TXT_FLAG_MASK; }
+        if value {
+            self.ft_flags |= Self::TXT_FLAG_MASK;
+        } else {
+            self.ft_flags &= !Self::TXT_FLAG_MASK;
+        }
     }
 
     pub fn ft_deferred(&self) -> bool {
@@ -370,17 +364,11 @@ impl file_tag {
     }
 
     pub fn set_ft_deferred(&mut self, value: bool) {
-        if value { self.ft_flags |= Self::DEFERRED_MASK; }
-        else { self.ft_flags &= !Self::DEFERRED_MASK; }
-    }
-
-    pub fn ft_rsvflags(&self) -> u16 {
-        self.ft_flags & Self::RSVFLAGS_MASK
-    }
-
-    pub fn set_ft_rsvflags(&mut self, value: u16) {
-        self.ft_flags = (self.ft_flags & !Self::RSVFLAGS_MASK) |
-                        (value & Self::RSVFLAGS_MASK);
+        if value {
+            self.ft_flags |= Self::DEFERRED_MASK;
+        } else {
+            self.ft_flags &= !Self::DEFERRED_MASK;
+        }
     }
 }
 
@@ -442,15 +430,7 @@ cfg_if! {
 impl statvfs {
     /// Get f_OEmaxfilesize as off_t from the union field
     pub fn get_f_OEmaxfilesize(&self) -> off_t {
-        unsafe { *(self.f_OEmaxfilesize_u.as_ptr() as *const off_t) }
-    }
-
-    /// Get the high and low words from f_OEmaxfilesize_s
-    pub fn get_f_OEmaxfilesize_parts(&self) -> (c_int, c_int) {
-        unsafe {
-            let ptr = self.f_OEmaxfilesize_u.as_ptr() as *const c_int;
-            (*ptr, *ptr.offset(1))
-        }
+        unsafe { (self.f_OEmaxfilesize_u.as_ptr() as *const off_t).read_unaligned() }
     }
 }
 

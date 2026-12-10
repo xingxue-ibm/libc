@@ -1128,8 +1128,6 @@ TRAP_TRACE
 TRY_AGAIN
 T_FMT
 T_FMT_AMPM
-UIO_READ
-UIO_WRITE
 USER_PROCESS
 UTIME_NOW
 UTIME_OMIT
@@ -1598,6 +1596,7 @@ in_addr
 in_addr_t
 in_port_t
 inet_addr
+inet_aton
 inet_ntoa
 inet_ntop
 inet_pton
@@ -1655,6 +1654,9 @@ lstat64
 lutimes
 makecontext
 malloc
+mblen
+mbstowcs
+mbtowc
 mcontext_t
 memccpy
 memchr
@@ -2022,7 +2024,6 @@ uint64_t
 uint8_t
 uintmax_t
 uintptr_t
-uio_rw
 umask
 umount
 umount2
@@ -2052,6 +2053,7 @@ wchar_t
 wcslen
 wcstombs
 wcswidth
+wctomb
 wcwidth
 winsize
 wint_t
