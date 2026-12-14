@@ -16,6 +16,11 @@ pub type mcontext_t = [c_long; 85];
 pub type rlim_t = c_ulong;
 
 s! {
+    pub struct file_tag {
+        pub ft_ccsid: c_ushort,
+        ft_flags: c_ushort, // FIXME(union): this field is actually a union
+    }
+
     pub struct msghdr {
         pub msg_name: *mut c_void,
         pub msg_iov: *mut crate::iovec,
@@ -160,43 +165,6 @@ s! {
         pub st_rsrvd5: [c_char; 24],
     }
 
-    pub struct aiocb {
-        pub aio_fildes: c_int,
-        pub aio_buffalet: c_int,
-        pub aio_nbytes: size_t,
-        pub aio_offset: off_t,
-        pub __aio_u1: __aio_u1_packed,
-        pub aio_reqprio: c_int,
-        pub aio_lio_opcode: c_int,
-        pub aio_notifytype: c_short,
-        pub aio_cflags: c_char,
-        pub aio_cflags2: c_char,
-        pub aio_msgiovalet: c_int,
-        pub aio_iovbufalet: c_int,
-        pub aio_rv: c_int, // volatile
-        pub aio_rc: c_int, // volatile
-        pub aio_rsn: c_int, // volatile
-        pub aio_posixflags: c_int,
-        pub aio_exitptr_31: [c_char; 4],
-        pub aio_exitdata: [c_char; 8],
-        pub aio_ecbptr: c_uint,
-        pub aio_sockaddrlen: c_int,
-        pub aio_sockaddrptr_31: [c_char; 4],
-        pub aio_timeout: c_int,
-        pub aio_acee: c_uint,
-        pub aio_sicode: c_ushort,
-        pub aio_rsvd2: [c_char; 14],
-        pub aio_buf: *mut c_void, // volatile
-        pub aio_exitptr: *mut c_void,
-        pub aio_sigevent: crate::sigevent,
-        pub aio_sockaddrptr: *mut crate::sockaddr_in,
-        pub aio_rsvd3: [c_char; 8],
-        pub aio_locsockaddrptr: *mut crate::sockaddr_in,
-        pub aio_locsockaddrlen: c_int,
-        pub aio_anrdes: c_int,
-        pub aio_rsvd6: [c_char; 48],
-    }
-
     pub struct ucontext_t {
         pub uc_mcontext: crate::mcontext_t,
         pub uc_stack: crate::stack_t,
@@ -235,6 +203,43 @@ s! {
 }
 
 s_no_extra_traits! {
+    pub struct aiocb {
+        pub aio_fildes: c_int,
+        pub aio_buffalet: c_int,
+        pub aio_nbytes: size_t,
+        pub aio_offset: off_t,
+        pub __aio_u1: __aio_u1_packed,
+        pub aio_reqprio: c_int,
+        pub aio_lio_opcode: c_int,
+        pub aio_notifytype: c_short,
+        pub aio_cflags: c_char,
+        pub aio_cflags2: c_char,
+        pub aio_msgiovalet: c_int,
+        pub aio_iovbufalet: c_int,
+        pub aio_rv: c_int, // volatile
+        pub aio_rc: c_int, // volatile
+        pub aio_rsn: c_int, // volatile
+        pub aio_posixflags: c_int,
+        pub aio_exitptr_31: [c_char; 4],
+        pub aio_exitdata: [c_char; 8],
+        pub aio_ecbptr: c_uint,
+        pub aio_sockaddrlen: c_int,
+        pub aio_sockaddrptr_31: [c_char; 4],
+        pub aio_timeout: c_int,
+        pub aio_acee: c_uint,
+        pub aio_sicode: c_ushort,
+        pub aio_rsvd2: [c_char; 14],
+        pub aio_buf: *mut c_void, // volatile
+        pub aio_exitptr: *mut c_void,
+        pub aio_sigevent: crate::sigevent,
+        pub aio_sockaddrptr: *mut crate::sockaddr_in,
+        pub aio_rsvd3: [c_char; 8],
+        pub aio_locsockaddrptr: *mut crate::sockaddr_in,
+        pub aio_locsockaddrlen: c_int,
+        pub aio_anrdes: c_int,
+        pub aio_rsvd6: [c_char; 48],
+    }
+
     pub struct siginfo_t {
         pub si_signo: c_int,
         pub si_errno: c_int,
@@ -254,11 +259,6 @@ s_no_extra_traits! {
     pub union __aio_u1_packed {
         __aio_u1_sigevent_31: [c_char; 20],
         __aio_u1_msgevent_s: [c_char; 12],  // Size: 4+2+2+4 = 12 bytes (or use appropriate size)
-    }
-
-    pub struct file_tag {
-        pub ft_ccsid: c_ushort,
-        ft_flags: c_ushort, // FIXME(union): this field is actually a union
     }
 
     pub struct f_attributes {
