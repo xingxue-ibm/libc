@@ -183,14 +183,6 @@ s! {
         pub cmsg_type: c_int,
     }
 
-    pub struct sigevent {
-        pub sigev_notify: c_int,
-        pub sigev_signo: c_int,
-        pub sigev_value: crate::sigval,
-        pub sigev_notify_function: Option<extern "C" fn(val: crate::sigval)>,
-        pub sigev_notify_attributes: *mut pthread_attr_t,
-    }
-
     pub struct sched_param {
         pub sched_priority: c_int,
     }
@@ -361,6 +353,14 @@ s! {
 }
 
 s_no_extra_traits! {
+    pub struct sigevent {
+        pub sigev_notify: c_int,
+        pub sigev_signo: c_int,
+        pub sigev_value: crate::sigval,
+        pub sigev_notify_function: Option<extern "C" fn(val: crate::sigval)>,
+        pub sigev_notify_attributes: *mut pthread_attr_t,
+    }
+
    // #[cfg(libc_union)]
     pub union pthread_cond_t {
         __m: c_ulong,
