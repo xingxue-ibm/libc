@@ -187,7 +187,7 @@ s! {
         pub sigev_notify: c_int,
         pub sigev_signo: c_int,
         pub sigev_value: crate::sigval,
-        pub sigev_notify_function: extern "C" fn(val: crate::sigval),
+        pub sigev_notify_function: Option<extern "C" fn(val: crate::sigval)>,
         pub sigev_notify_attributes: *mut pthread_attr_t,
     }
 
@@ -1208,6 +1208,7 @@ pub const SIGTHCONT: c_int = 35;
 pub const SIGTRACE: c_int = 37;
 pub const SIGDCE: c_int = 38;
 pub const SIGDUMP: c_int = 39;
+pub const SIGDSIOER: c_int = 41;
 pub const NSIG: c_int = 42;
 pub const BUS_ADRALN: c_int = 71;
 pub const BUS_ADRERR: c_int = 72;
